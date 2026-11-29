@@ -22,6 +22,20 @@ type ClickDoc = {
   lastClickedAt: Date;
 };
 
+/** 링크별 클릭 수를 { 링크id: 횟수 } 형태로 가져옵니다. DB를 쓸 수 없으면 null을 돌려줍니다. */
+export async function getClickCounts(): Promise<Record<string, number> | null> {
+  const clientPromise = getClient();
+  if (!clientPromise) return null;
+  try {
+    const client = await clientPromise;
+    const docs = await client.db(dbName).collection<ClickDoc>("clicks").find().toArray();
+    return Object.fromEntries(docs.map((doc) => [doc._id, doc.count]));
+  } catch (error) {
+    console.error("[linknamu] 클릭 수 조회 실패:", error);
+    return null;
+  }
+}
+
 /** 링크 클릭 수를 1 올립니다. MONGODB_URI가 없으면 아무것도 하지 않습니다. */
 export async function incrementClick(linkId: string): Promise<void> {
   const clientPromise = getClient();
